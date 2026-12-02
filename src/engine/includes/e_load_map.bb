@@ -92,11 +92,11 @@ Function load_map(path$,pw$)
 	map_hour=ReadByte(stream)							;Map Time Hour
 	map_minute=ReadByte(stream)							;Map Time Minute
 	map_freezetime=ReadByte(stream)						;Map Time frozen?
-	map_skybox$=ReadString(stream)						;Map Skybox
+	map_skybox$=load_map_string(stream)						;Map Skybox
 	map_multiplayer=ReadByte(stream)					;Map Multiplayer
 	map_climate=ReadByte(stream)						;Map Climate
-	map_music$=ReadString(stream)						;Map Music
-	map_briefing$=ReadString(stream)					;Map Briefing (Global Map Script)
+	map_music$=load_map_string(stream)						;Map Music
+	map_briefing$=load_map_string(stream)					;Map Briefing (Global Map Script)
 	map_fog(0)=ReadByte(stream)							;Map Fog R
 	map_fog(1)=ReadByte(stream)							;Map Fog G
 	map_fog(2)=ReadByte(stream)							;Map Fog B
@@ -109,7 +109,7 @@ Function load_map(path$,pw$)
 		
 	;Interface
 	For i=0 To 9
-		in_quickslot(i)=ReadString(stream)				;Quickslot
+		in_quickslot(i)=load_map_string(stream)				;Quickslot
 	Next
 	
 	;Debug
@@ -310,7 +310,7 @@ Function load_map(path$,pw$)
 		pitch#=ReadFloat(stream)										;Pitch
 		yaw#=ReadFloat(stream)											;Yaw
 		RotateEntity TCinfo\h,pitch#,yaw#,0								;ROTATE
-		TCinfo\vars$=ReadString(stream)									;Vars
+		TCinfo\vars$=load_map_string(stream)									;Vars
 		info_stv()														;String to Vars
 		Select typ
 			Case 5 info_setupsprite(TCinfo)
@@ -337,7 +337,7 @@ Function load_map(path$,pw$)
 			TCstate\fz#=ReadFloat(stream)								;FZ
 			TCstate\value=ReadInt(stream)								;Value
 			TCstate\value_f#=ReadFloat(stream)							;Value Float
-			TCstate\value_s$=ReadString(stream)							;Value String
+			TCstate\value_s$=load_map_string(stream)							;Value String
 			look_state()
 		Else
 			ReadFloat(stream):ReadFloat(stream):ReadFloat(stream)
@@ -358,9 +358,9 @@ Function load_map(path$,pw$)
 		Tx\parent_class=ReadByte(stream)								;Parent Class
 		Tx\parent_id=ReadInt(stream)									;Parent ID
 		Tx\mode=ReadInt(stream)											;Mode
-		Tx\key$=ReadString(stream)										;Key
-		Tx\value$=ReadString(stream)									;Value
-		Tx\stuff$=ReadString(stream)									;Stuff
+		Tx\key$=load_map_string(stream)										;Key
+		Tx\value$=load_map_string(stream)									;Value
+		Tx\stuff$=load_map_string(stream)									;Stuff
 	Next
 	load_map_extensions()
 	;Debug
@@ -564,6 +564,23 @@ Function load_map(path$,pw$)
 	m_menu=m
 	
 	Return 1
+End Function
+
+
+;### LOAD MAP STRING
+; Stranded II 1.0.0.1 maps separate text with bytes 166/182/191 instead of 31/30/29.
+Function load_map_string$(stream)
+	Local t$=ReadString(stream),legacy$=Chr(166)+Chr(182)+Chr(191),c,b$,j,p
+	For c=1 To 3
+		b$=Mid(legacy$,c,1)
+		j=Instr(t$,b$)
+		While j>0
+			p=j:If p>4 Then p=4
+			If ko_start(Mid(t$,j-p+1,p+3),p)=p Then t$=Left(t$,j-1)+Chr(32-c)+Mid(t$,j+1)
+			j=Instr(t$,b$,j+1)
+		Wend
+	Next
+	Return t$
 End Function
 
 

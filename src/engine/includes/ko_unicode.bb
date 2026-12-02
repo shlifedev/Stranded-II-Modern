@@ -23,15 +23,34 @@ Function ko_cont(b)
  Return b>=128 And b<192
 End Function
 
+; Bytes outside a UTF-8 sequence are legacy CP1252 characters.
+Function ko_len(t$,i)
+ Local b=Asc(Mid(t$,i,1))
+ If b<194 Or b>244 Then Return 1
+ If Not ko_cont(Asc(Mid(t$,i+1,1))) Then Return 1
+ If b<224 Then Return 2
+ If Not ko_cont(Asc(Mid(t$,i+2,1))) Then Return 1
+ If b<240 Then Return 3
+ If ko_cont(Asc(Mid(t$,i+3,1))) Then Return 4
+ Return 1
+End Function
+
+Function ko_start(t$,i)
+ Local s=i
+ While s>1 And i-s<3 And ko_cont(Asc(Mid(t$,s,1)))
+  s=s-1
+ Wend
+ If s<i Then
+  If ko_len(t$,s)>i-s Then Return s
+ EndIf
+ Return i
+End Function
+
 ; Positions used by the editor are zero-based byte boundaries.
 Function ko_floor(t$,p)
  If p<0 Then Return 0
- If p>Len(t$) Then p=Len(t$)
- While p>0 And p<Len(t$)
-  If Not ko_cont(Asc(Mid(t$,p+1,1))) Then Exit
-  p=p-1
- Wend
- Return p
+ If p>=Len(t$) Then Return Len(t$)
+ Return ko_start(t$,p+1)-1
 End Function
 
 Function ko_prev(t$,p)
@@ -40,23 +59,59 @@ End Function
 
 Function ko_next(t$,p)
  If p>=Len(t$) Then Return Len(t$)
- p=p+1
- While p<Len(t$)
-  If Not ko_cont(Asc(Mid(t$,p+1,1))) Then Exit
-  p=p+1
- Wend
- Return p
+ If p<0 Then p=0
+ Local b=Asc(Mid(t$,p+1,1))
+ If b<128 Then Return p+1
+ If b<192 Then p=ko_start(t$,p+1)-1
+ Return p+ko_len(t$,p+1)
 End Function
 
 Function ko_code(t$,i)
  Local b=Asc(Mid(t$,i,1)),b2,b3
  If b<128 Then Return b
- If b<192 Then Return 0
+ If b<192 Then
+  If ko_start(t$,i)<i Then Return 0
+  Return ko_cp1252(b)
+ EndIf
  b2=Asc(Mid(t$,i+1,1))
  If b>=194 And b<224 And ko_cont(b2) Then Return (b-192)*64+b2-128
  b3=Asc(Mid(t$,i+2,1))
  If b>=224 And b<240 And ko_cont(b2) And ko_cont(b3) Then Return (b-224)*4096+(b2-128)*64+b3-128
- Return 63
+ If ko_len(t$,i)=4 Then Return 63
+ Return ko_cp1252(b)
+End Function
+
+Function ko_cp1252(b)
+ Select b
+  Case 128 Return 8364
+  Case 130 Return 8218
+  Case 131 Return 402
+  Case 132 Return 8222
+  Case 133 Return 8230
+  Case 134 Return 8224
+  Case 135 Return 8225
+  Case 136 Return 710
+  Case 137 Return 8240
+  Case 138 Return 352
+  Case 139 Return 8249
+  Case 140 Return 338
+  Case 142 Return 381
+  Case 145 Return 8216
+  Case 146 Return 8217
+  Case 147 Return 8220
+  Case 148 Return 8221
+  Case 149 Return 8226
+  Case 150 Return 8211
+  Case 151 Return 8212
+  Case 152 Return 732
+  Case 153 Return 8482
+  Case 154 Return 353
+  Case 155 Return 8250
+  Case 156 Return 339
+  Case 158 Return 382
+  Case 159 Return 376
+ End Select
+ Return b
 End Function
 
 Function ko_hash(t$)
