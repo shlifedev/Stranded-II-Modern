@@ -255,7 +255,7 @@ Function load_game()
 							For i=0 To 8
 								game_tercol(i,2)=Int(splits$(i))
 							Next
-						Case "terrain_color_swamp"
+						Case "terrain_color_swamp","terrain_color_sawmp"
 							split(val$)
 							For i=0 To 8
 								game_tercol(i,3)=Int(splits$(i))
