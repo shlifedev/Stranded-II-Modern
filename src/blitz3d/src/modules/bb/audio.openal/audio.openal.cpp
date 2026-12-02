@@ -423,7 +423,8 @@ protected:
 		if( !ext ) return 0;
 
 		AudioStream *stream=0;
-		const char *exts[]={ ext,strcasecmp( ext+1,"wav" )==0?".ogg":".wav",0 };
+		bool wav=strcasecmp( ext+1,"wav" )==0;
+		const char *exts[]={ ext,wav?".ogg":".wav",wav?".mp3":0,0 };
 		int tries=0;
 		while( exts[tries] ){
 			if( strcasecmp( exts[tries]+1,"wav" )==0 ){
