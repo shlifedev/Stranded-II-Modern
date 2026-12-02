@@ -1,4 +1,4 @@
-<!-- dev-docs-ai-translation: {"document":"docs/web-architecture.md","language":"en","syncedHash":"a0c9e6e545cd47cdab45c8b67fb80bd0f2cda249635f42e4b796bddf254d0c0d"} -->
+<!-- dev-docs-ai-translation: {"document":"docs/web-architecture.md","language":"en","syncedHash":"a53cdea2a6a0502c6b655026eada8dc5ae86968d29c859437713ed4ac6d90fa6"} -->
 
 # How the web version works
 
@@ -111,7 +111,7 @@ Use **Save files** beside the fullscreen control to download a saved game as a `
 
 The main menu can appear without pointer lock. During play, switching windows or releasing pointer lock pauses the game through its shared focus handling. A click to return is consumed so it does not also trigger an attack or menu selection.
 
-Resizing the browser window scales the image proportionally with CSS. Game settings determine the actual drawing-buffer resolution. During preparation, FFmpeg converts unsupported WAV files to 16-bit PCM at their original sample rate. Mono and stereo retain their channel count. Surround audio is mixed to stereo. The source files are preserved. The package runs without FFmpeg.
+Resizing the browser window scales the image proportionally with CSS. Game settings determine the actual drawing-buffer resolution. During preparation, FFmpeg converts WAV files other than mono/stereo 8/16-bit PCM to 16-bit PCM at their original sample rate. Mono and stereo retain their channel count. Surround audio is mixed to stereo. The source files are preserved. The package runs without FFmpeg.
 
 ## 6. Static-file distribution and separate gameplay verification
 

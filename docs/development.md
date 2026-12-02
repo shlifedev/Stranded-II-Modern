@@ -1,4 +1,4 @@
-<!-- dev-docs-ai-translation: {"document":"docs/development.md","language":"en","syncedHash":"31baec60a35f7b43c1cfef42d4d77434d6d6b2893a8d63384a791b05e1cc041e"} -->
+<!-- dev-docs-ai-translation: {"document":"docs/development.md","language":"en","syncedHash":"1351fd77a13400fc1618f9c1bdc13e893eb8849d48a16461bacb07188f47d589"} -->
 
 # Development guide
 
@@ -140,7 +140,7 @@ Use the Full screen button or `Alt+Enter` to toggle fullscreen. When the browser
 
 Web output goes into `build/web/site/`, with prepared resources in `build/web/runtime/`. Resources come from verified official inputs and shared language packs; Windows runtime saves and settings are never copied. CI uses the dependency ZIP extracted to `build/ci/deps/game`, checking the resource and font hashes again during web setup. Generated runtime directories cannot be used as resource inputs. After translation or font changes, run `localize --platform web`, then `build --platform web` to repack.
 
-WAV encodings unsupported by the web runtime are converted to PCM in `build/web/audio/` using hash-verified FFmpeg and included only in the web package. File paths, sample rates, and channel counts are preserved; source resources remain unchanged. FFmpeg is a preparation tool and is not distributed with the game.
+WAV files other than mono/stereo 8/16-bit PCM are converted to PCM in `build/web/audio/` using hash-verified FFmpeg and included only in the web package. File paths, sample rates, and channel counts are preserved; source resources remain unchanged. FFmpeg is a preparation tool and is not distributed with the game.
 
 Saves and settings use a separate base-game store in the browser's IndexedDB. Save replacement and backups wait for persistence to finish; settings defaults are seeded only on first use. Keep the same browser, profile, address, and port to access the same store. Clearing site data deletes these saves. A lock prevents two tabs at the same address from using the store simultaneously.
 
@@ -322,6 +322,8 @@ Use distinct keys for different meanings of the same English word. The stock str
 Apply resource edits with `setup`, code edits with `build`, or translation-only edits with `localize`, then run `check`. New resource files must also be connected so the game reads them. Do not replace settings, saves, or executables through resource overrides.
 
 Original input is CP1252; prepared resources and engine sources are UTF-8. Convert legacy delimiters 166/182/191 to 31/30/29 only in strings, preserving numeric IDs. Diary titles are lookup keys: translate their display aliases, not the titles themselves.
+
+Mods run from their original data without preparation. When loading maps and saves, the engine converts 166/182/191 bytes that are not part of UTF-8 characters, and text drawing shows bytes outside UTF-8 sequences as CP1252. The audio runtime plays PCM, IMA ADPCM and Microsoft ADPCM WAV files and MP3 data in `.wav` files. GSM 6.10 WAV files do not load. `game.inf` also accepts the 1.0.0.1 spelling `terrain_color_sawmp`.
 
 The engine stores script variables as `[[loc:key|name=HEX_UTF8_BYTES]]` to preserve their values at execution time. Do not author this form manually. Plain translated sentences in older saves may remain unchanged after switching languages, so check compatibility using copies.
 
