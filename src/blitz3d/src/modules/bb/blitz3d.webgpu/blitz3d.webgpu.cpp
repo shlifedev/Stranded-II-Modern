@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+#include <algorithm>
 #include <array>
 #include <map>
 #include <set>
@@ -1249,7 +1250,7 @@ public:
 		};
 
 		float w=nr_r-nr_l;
-		float h=nr_b-nr_t;
+		float h=nr_t-nr_b;
 
 		float W=2/w;
 		float H=2/h;
@@ -1258,6 +1259,8 @@ public:
 		mat[5]=H;
 		mat[10]=-Q;
 		mat[11]=0;
+		mat[12]=-(nr_r+nr_l)/w;
+		mat[13]=-(nr_t+nr_b)/h;
 		mat[14]=-Q*nr;
 		mat[15]=1;
 
@@ -1649,9 +1652,12 @@ public:
 	}
 
 	void freeLight( BBLightRep *l ){
+		if( !l ) return;
 		if( shadow_light==l ){
 			shadow_light=0;frame.shadow_params[2]=0;frame.shadow_params[3]=-1;frame_dirty=true;
 		}
+		lights.erase( std::remove( lights.begin(),lights.end(),l ),lights.end() );
+		delete dynamic_cast<WebGPULight*>( l );
 	}
 
 	BBMesh *createMesh( int max_verts,int max_tris,int flags ){

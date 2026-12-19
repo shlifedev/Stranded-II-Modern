@@ -383,8 +383,8 @@ static void checkMeshVersions(WebGPUContextResources &res){
     marker=scene.submit_marker;
     fillRegion(mesh,0,0,0,1);drawRegion(scene,mesh,0,4,0,0x00ff00);scene.end();
     expect(scene.submit_marker>marker,"wireframe preserves its separate index-cache hazard path");
-    expectPixel("wireframe old diagonal",target.getPixel(7,15),255,0,0);
-    expectPixel("wireframe new diagonal",target.getPixel(23,15),0,255,0);
+    expectPixel("wireframe old diagonal",target.getPixel(7,16),255,0,0);
+    expectPixel("wireframe new diagonal",target.getPixel(23,16),0,255,0);
     scene.setWireframe(false);scene.freeMesh(mesh);
     expect(mesh_version_bytes==initialBytes,"all temporary mesh versions are released");
     gx_canvas=nullptr;
@@ -1189,12 +1189,84 @@ static void checkAntialias(WebGPUContextResources &res){
     res.antialias=false;res.antialias_samples=1;bbScene=nullptr;gx_canvas=nullptr;
 }
 
+static void checkOrthoAndLightLifetime(WebGPUContextResources &res){
+    WebGPUCanvas target(&res,32,32,BBCanvas::CANVAS_TEX_VIDMEM);
+    WebGPUScene scene(&res);
+    BBMesh *mesh=scene.createMesh(8,4,0);
+    const float normal[3]={0,0,-1},zero[3]={0,0,0},uv[2][2]={{0.5f,0.5f},{0.5f,0.5f}};
+    const float topVerts[4][3]={{-0.8f,0.2f,10},{0.8f,0.2f,10},{0.8f,0.9f,10},{-0.8f,0.9f,10}};
+    const float botVerts[4][3]={{-0.8f,-0.9f,10},{0.8f,-0.9f,10},{0.8f,-0.2f,10},{-0.8f,-0.2f,10}};
+    mesh->lock(true);
+    for(int i=0;i<4;++i){
+        mesh->setVertex(i,topVerts[i],normal,uv);
+        mesh->setVertex(4+i,botVerts[i],normal,uv);
+    }
+    mesh->setTriangle(0,0,2,1);mesh->setTriangle(1,0,3,2);
+    mesh->setTriangle(2,0,2,1);mesh->setTriangle(3,0,3,2);
+    mesh->unlock();
+
+    beginTarget(scene,target);
+    drawRegion(scene,mesh,0,4,0,0xff0000);
+    drawRegion(scene,mesh,4,4,2,0x0000ff);
+    scene.end();
+    expectPixel("ortho +Y renders at top of screen",target.getPixel(16,6),255,0,0);
+    expectPixel("ortho -Y renders at bottom of screen",target.getPixel(16,26),0,0,255);
+
+    // Off-center orthographic bounds [0,2]x[0,2] must translate into NDC [-1,1].
+    const float offVerts[4][3]={{0.2f,0.2f,10},{1.8f,0.2f,10},{1.8f,1.8f,10},{0.2f,1.8f,10}};
+    mesh->lock(false);
+    for(int i=0;i<4;++i) mesh->setVertex(i,offVerts[i],normal,uv);
+    mesh->unlock();
+    const float black[3]={0,0,0};
+    gx_canvas=&target;scene.begin({});
+    scene.setCanvas(32,32);scene.setViewport(0,0,32,32);
+    scene.setOrthoProj(0.1f,100,0,2,2,0);
+    scene.setViewMatrix(nullptr);scene.setWorldMatrix(nullptr);
+    scene.setAmbient(black);scene.setFogMode(BBScene::FOG_NONE);
+    scene.setZMode(BBScene::ZMODE_DISABLE);
+    scene.clear(black,1,1,true,true);
+    drawRegion(scene,mesh,0,4,0,0x00ff00);
+    scene.end();
+    expectPixel("off-center ortho maps bounds into viewport",target.getPixel(16,16),0,255,0);
+
+    // Zero-length normals in vertex lighting must not propagate NaN.
+    const float quadVerts[4][3]={{-1,-1,10},{1,-1,10},{1,1,10},{-1,1,10}};
+    mesh->lock(false);
+    for(int i=0;i<4;++i) mesh->setVertex(i,quadVerts[i],zero,uv);
+    mesh->unlock();
+    const float ambient[3]={0.25f,0.5f,0.25f};
+    BBScene::RenderState lit={};
+    lit.color[0]=lit.color[1]=lit.color[2]=lit.alpha=1;
+    lit.fx=BBScene::FX_DOUBLESIDED;
+    WebGPULight sun;sun.type=Light::LIGHT_DISTANT;sun.r=sun.g=sun.b=0.8f;
+    std::vector<BBLightRep*> oneLight={&sun};
+    expectPixel("zero-normal vertex lighting preserves ambient colour",
+                draw(scene,target,mesh,lit,oneLight,ambient),64,128,64);
+
+    // freeLight must actually destroy the BBLightRep allocation and clear shadow_light.
+    struct TrackedLight : public WebGPULight{
+        bool *destroyed;
+        explicit TrackedLight(bool *flag):destroyed(flag){}
+        ~TrackedLight() override{ *destroyed=true; }
+    };
+    bool destroyed=false;
+    BBLightRep *tracked=new TrackedLight(&destroyed);
+    const float depth[4]={0,0,1,0};
+    scene.setShadowLight(tracked,depth,10,50);
+    scene.freeLight(tracked);
+    expect(destroyed,"WebGPUScene::freeLight destroys the light representation");
+
+    scene.freeMesh(mesh);
+    gx_canvas=nullptr;
+}
+
 int main(){
     std::setvbuf(stdout,nullptr,_IONBF,0);
     checkFrustum();
     WebGPUContextResources res;
     if(!initOffscreen(res)){ std::fprintf(stderr,"No offscreen D3D12 device\n");return 2; }
     checkRendering(res);
+    checkOrthoAndLightLifetime(res);
     checkBatchedRendering(res);
     checkMeshVersions(res);
     checkInstancing(res);

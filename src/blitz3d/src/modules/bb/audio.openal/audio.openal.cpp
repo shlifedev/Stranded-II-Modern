@@ -1,5 +1,8 @@
 
 #include "../stdutil/stdutil.h"
+#ifdef BB_LEGACY32
+#include <bb/blitz/legacy32.h>
+#endif
 #include "audio.openal.h"
 #include <bb/audio/ogg_stream.h>
 #include <bb/audio/wav_stream.h>
@@ -65,6 +68,9 @@ public:
 	OpenALChannel():stream(0),src(0),source(0),format(0),playbackRunning(false),paused(false),looping(false),own_src(false){}
 
 	~OpenALChannel(){
+#ifdef BB_LEGACY32
+		s2ForgetPointer( this );
+#endif
 		playbackRunning=false;
 		em_unregister_stream( this );
 		release();
@@ -296,6 +302,9 @@ static void em_pump( void* ){
 		OpenALChannel *c=*it;
 		int refilled=0;
 		if( !c->streamPump( &refilled ) ){
+#ifdef BB_LEGACY32
+			s2ForgetPointer( c );
+#endif
 			c->release();
 			idle_channels.push_back( c );
 			it=em_streams.erase( it );

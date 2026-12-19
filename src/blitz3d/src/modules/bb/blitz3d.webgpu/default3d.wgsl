@@ -79,6 +79,10 @@ fn mat3of( m : mat4x4<f32> ) -> mat3x3<f32> {
   return mat3x3<f32>( m[0].xyz, m[1].xyz, m[2].xyz );
 }
 
+fn safeNormal(p : vec3<f32>) -> vec3<f32> {
+  return p / max(length(p), 0.0001);
+}
+
 fn fogFactorLinear( dist : f32, start : f32, end : f32 ) -> f32 {
   return 1.0 - clamp( (end - dist) / (end - start), 0.0, 1.0 );
 }
@@ -171,7 +175,7 @@ fn vs_main( @location(0) bbPosition : vec3<f32>,
 
   v.specular = vec3<f32>( 0.0 );
   if( RS.fullbright==0 && !shadow_capture && ((!pixel_lighting && !atmosphere) || RS.clip_enabled==0) ){
-    let n = normalize( eye_normal );
+    let n = safeNormal( eye_normal );
 
     var diffuse  = vec4<f32>( 0.0 );
     var specular = vec3<f32>( 0.0 );
@@ -258,10 +262,6 @@ struct PixelLight {
   color : vec4<f32>,
   specular : vec3<f32>,
 };
-
-fn safeNormal(p : vec3<f32>) -> vec3<f32> {
-  return p / max(length(p), 0.0001);
-}
 
 fn cascadeShadow(p : vec3<f32>, cascade : i32, bias : f32) -> f32 {
   let projected = FS.shadow[cascade]*vec4<f32>(p,1.0);
