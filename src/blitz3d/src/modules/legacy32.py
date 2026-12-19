@@ -25,7 +25,8 @@ for declaration in (Path(directory) / 'commands.decls').read_text().splitlines()
         name = f'arg{index}'
         if kind.startswith('.'):
             args.append(f'bb_int_t {name}')
-            expressions.append(f'static_cast<{kind[1:]}*>(s2Pointer({name}))')
+            lookup = 's2PointerOptional' if kind == '.BBChannel' else 's2Pointer'
+            expressions.append(f'static_cast<{kind[1:]}*>({lookup}({name}))')
             pointers.append(name)
         else:
             args.append(f'{types[kind]} {name}')

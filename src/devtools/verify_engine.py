@@ -5,6 +5,7 @@ import json
 import subprocess
 import tempfile
 import blitz3d_toolchain as engine
+from verify_timing import function
 
 
 def execute(exe, output, name, timeout=60, args=()):
@@ -66,6 +67,53 @@ def check_render(output):
     return 'D3D12 materials, transparency, instancing, mesh versions, terrain normals, planar/cube capture, stable water coverage, per-pixel lighting, budgeted noon brightness, alpha-tested cascaded shadows and scene FXAA with sharp HUD passed (no window)'
 
 
+def check_shadow_and_clearworld_handles(output):
+    """Verify remaster_shadow_frame burns zero handles and ClearWorld invalidates brushes."""
+    remaster_src = (engine.ROOT / 'src/engine/includes/remaster.bb').read_text('utf8')
+    shadow_fn = function(remaster_src, 'remaster_shadow_frame')
+    shadow_bb = output / 'shadow_handles.bb'
+    shadow_bb.write_text(
+        'Graphics3D 160,120,32,2\n'
+        'Const Cremaster_shadows=2\n'
+        'Dim remaster_enabled(4)\n'
+        'remaster_enabled(Cremaster_shadows)=1\n'
+        'Global map_hour=12,cam=CreateCamera(),env_light=CreateLight(1)\n'
+        'Type Tobject\n'
+        ' Field h,alpha#,view_cull,shadow_restore,shadow_alpha#\n'
+        'End Type\n'
+        + shadow_fn + '\n'
+        'For i=1 To 40\n'
+        ' Local o.Tobject=New Tobject\n'
+        ' o\\h=CreateCube():o\\alpha=1.0\n'
+        ' If i<=20 Then o\\view_cull=2:EntityAlpha o\\h,0 Else o\\view_cull=1:HideEntity o\\h\n'
+        'Next\n'
+        'Local start_id=CreateBrush():FreeBrush start_id\n'
+        'For f=1 To 20:remaster_shadow_frame():Next\n'
+        'Local end_id=CreateBrush():FreeBrush end_id\n'
+        'If end_id-start_id<>1 Then RuntimeError "remaster_shadow_frame leaked handles: "+Str(end_id-start_id-1)\n'
+        'EndGraphics\nEnd\n',
+        encoding='utf8',
+    )
+    shadow_exe = output / 'shadow_handles.exe'
+    engine.compile_test(shadow_bb, shadow_exe, cwd=output)
+    execute(shadow_exe, output, 'shadow_handles')
+
+    stale_bb = output / 'clearworld_stale.bb'
+    stale_bb.write_text(
+        'Graphics3D 160,120,32,2\n'
+        'Local b=CreateBrush(10,20,30)\n'
+        'ClearWorld 1,1,1\n'
+        'Local r=GetBrushRed(b)\n'
+        'EndGraphics\nEnd\n',
+        encoding='utf8',
+    )
+    stale_exe = output / 'clearworld_stale.exe'
+    engine.compile_test(stale_bb, stale_exe, cwd=output)
+    proc = subprocess.run([str(stale_exe)], cwd=output, capture_output=True, text=True, timeout=60)
+    if proc.returncode == 0 or 'Invalid or released native handle' not in (proc.stdout + proc.stderr):
+        raise AssertionError(f'ClearWorld did not invalidate brush handle: rc={proc.returncode} err={proc.stderr!r}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--graphics', action='store_true')
@@ -94,7 +142,11 @@ def main():
         exe = output / 'graphics_lifetime.exe'
         engine.compile_test(engine.ROOT / 'src/tests/native_graphics_lifetime.bb', exe, cwd=output)
         execute(exe, output, 'graphics_lifetime')
-        report['gpu'] = 'D3D12 mesh, overlay, pixel readback and context lifetime passed'
+        exe = output / 'handle_isolation.exe'
+        engine.compile_test(engine.ROOT / 'src/tests/native_handle_isolation.bb', exe, cwd=output)
+        execute(exe, output, 'handle_isolation')
+        check_shadow_and_clearworld_handles(output)
+        report['gpu'] = 'D3D12 mesh, overlay, pixel readback, context lifetime and handle isolation passed'
     (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf8')
     print(json.dumps(report, indent=2))
     print('Reports:', output)

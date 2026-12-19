@@ -120,14 +120,11 @@ Function remaster_shadow_frame()
  ; Main-camera culling must not remove off-screen trees from the light's view.
  ; Only undo view culling during capture; distance limits, script alpha and
  ; collision meshes retain their existing behavior outside this render pass.
- Local caster.Tobject,brush
+ Local caster.Tobject
  If distance>0. Then
   For caster.Tobject=Each Tobject
    caster\shadow_restore=0
    If caster\view_cull<>0 And caster\alpha>0. Then
-    brush=GetEntityBrush(caster\h)
-    caster\shadow_alpha=GetBrushAlpha(brush)
-    FreeBrush brush
     caster\shadow_restore=caster\view_cull
     If caster\view_cull=1 Then ShowEntity caster\h
     EntityAlpha caster\h,caster\alpha
@@ -138,7 +135,7 @@ Function remaster_shadow_frame()
  If distance>0. Then
   For caster.Tobject=Each Tobject
    If caster\shadow_restore<>0 Then
-    EntityAlpha caster\h,caster\shadow_alpha
+    If caster\shadow_restore=2 Then EntityAlpha caster\h,0
     If caster\shadow_restore=1 Then HideEntity caster\h
     caster\shadow_restore=0
    EndIf

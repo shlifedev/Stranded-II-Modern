@@ -1,5 +1,8 @@
 
 #include "std.h"
+#ifdef BB_LEGACY32
+#include <bb/blitz/legacy32.h>
+#endif
 
 #include "blitz3d.h"
 #include <bb/system/system.h>
@@ -361,7 +364,12 @@ BBLIB Texture * BBCALL bbCreateTexture( bb_int_t w,bb_int_t h,bb_int_t flags,bb_
 BBLIB void BBCALL bbFreeTexture( Texture *t ){
 	if( !t ) return;
 	debugTexture(t);
-	if( texture_set.erase( t ) ) delete t;
+	if( texture_set.erase( t ) ){
+#ifdef BB_LEGACY32
+		s2ForgetPointer( t );
+#endif
+		delete t;
+	}
 }
 
 BBLIB void BBCALL bbTextureBlend( Texture *t,bb_int_t blend ){
@@ -475,7 +483,12 @@ BBLIB Brush * BBCALL bbLoadBrush( BBStr *file,bb_int_t flags,bb_float_t u_scale,
 BBLIB void BBCALL bbFreeBrush( Brush *b ){
 	if( !b ) return;
 	debugBrush(b);
-	if( brush_set.erase( b ) ) delete b;
+	if( brush_set.erase( b ) ){
+#ifdef BB_LEGACY32
+		s2ForgetPointer( b );
+#endif
+		delete b;
+	}
 }
 
 BBLIB void BBCALL bbBrushColor( Brush *br,bb_float_t r,bb_float_t g,bb_float_t b ){

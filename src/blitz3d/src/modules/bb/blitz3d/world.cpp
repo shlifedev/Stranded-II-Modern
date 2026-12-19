@@ -469,7 +469,7 @@ void World::renderShadows( Camera *camera,Light *light,float distance,float twee
 		if( !bbScene->beginShadow(cascade) ) break;
 		bbScene->setFlippedTris(false);
 		bbScene->setViewMatrix((BBScene::Matrix*)&(-cam_tform));
-		bbScene->setOrthoProj(1,depth*2,-radius,radius,-radius,radius);
+		bbScene->setOrthoProj(1,depth*2,-radius,radius,radius,-radius);
 		bbScene->setFogMode(BBScene::FOG_NONE);
 		bbScene->setZMode(BBScene::ZMODE_NORMAL);
 		RenderContext rc(cam_tform,Frustum::orthographic(1,depth*2,radius*2,radius*2),false);

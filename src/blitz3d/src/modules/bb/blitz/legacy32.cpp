@@ -35,6 +35,12 @@ void *s2Pointer(bb_int_t handle) {
     return found->second;
 }
 
+void *s2PointerOptional(bb_int_t handle) {
+    if(!handle) return nullptr;
+    auto found=pointers.find(handle);
+    return found==pointers.end() ? nullptr : found->second;
+}
+
 void s2ForgetHandle(bb_int_t handle) {
     auto found=pointers.find(handle);
     if(found==pointers.end()) return;
