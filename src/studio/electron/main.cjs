@@ -49,7 +49,7 @@ function startServer() {
       const file = path.resolve(base,'.'+name);
       const relative = path.relative(base,file);
       if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Invalid path');
-      const real = fs.realpathSync(file), check = path.relative(base,real);
+      const realBase = fs.realpathSync(base), real = fs.realpathSync(file), check = path.relative(realBase,real);
       if (check.startsWith('..') || path.isAbsolute(check) || !fs.statSync(real).isFile()) throw new Error('Invalid file');
       res.writeHead(200, {'Content-Type':mime[path.extname(file)]||'application/octet-stream',
         'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',

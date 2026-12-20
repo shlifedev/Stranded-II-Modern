@@ -1,6 +1,9 @@
 #include <bb/debugui/profiler.h>
 #include <bb/debugui/benchmark.h>
 #include "../../../stdutil/stdutil.h"
+#ifdef BB_LEGACY32
+#include <bb/blitz/legacy32.h>
+#endif
 #include "graphics.webgpu.h"
 #include <bb/debugui/debugui.h>
 #include "canvas.webgpu.h"
@@ -1006,6 +1009,9 @@ WebGPUGraphics::~WebGPUGraphics(){
 	s2DebugUiDetach(wnd);
 	bbAppOnChange.remove( onAppChange,this );
 
+#ifdef BB_LEGACY32
+	s2ForgetPointer( fb );
+#endif
 	delete fb;fb=0;
 
 	res.destroy();
@@ -1262,6 +1268,23 @@ BBCanvas *WebGPUGraphics::loadCanvas( const std::string &file,int flags ){
 	++bb_load_count;
 
 	return canvas;
+}
+
+void WebGPUGraphics::freeFont( BBFont *font ){
+	if( !font_set.count( font ) ) return;
+	auto it=res.font_textures.find( static_cast<BBImageFont*>(font) );
+	if( it!=res.font_textures.end() ){
+		res.flush();
+		if( it->second.view ){
+			res.invalidateBindGroupsFor( it->second.view );
+			wgpuTextureViewRelease( it->second.view );
+		}
+		if( it->second.tex ){
+			wgpuTextureRelease( it->second.tex );
+		}
+		res.font_textures.erase( it );
+	}
+	BBGraphics::freeFont( font );
 }
 
 BBMovie *WebGPUGraphics::openMovie( const std::string &file,int flags ){

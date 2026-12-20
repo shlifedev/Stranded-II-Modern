@@ -15,6 +15,9 @@
 
 extern "C" int __stdcall QolInputAttach(HWND, HWND);
 extern "C" void __stdcall QolInputDetach(void);
+#ifdef S2_WINDOWS_GRAPHICS
+extern SDL_Window *s2WindowsMainWindow();
+#endif
 
 namespace {
 HWND searchWindow=nullptr;
@@ -43,6 +46,7 @@ std::wstring bankText(bbBank *bank){
 }
 #ifdef S2_WINDOWS_GRAPHICS
 SDL_Window *mainSDLWindow(){
+    if(SDL_Window *win=s2WindowsMainWindow()) return win;
     SDL_Window *win=SDL_GetKeyboardFocus();if(!win) win=SDL_GetWindowFromID(1);
     return win;
 }
@@ -121,7 +125,7 @@ bb_int_t BBCALL s2WinCreate(bb_int_t exstyle,bbBank *className,bbBank *title,bb_
     return s2Handle(searchWindow);
 }
 bb_int_t BBCALL s2WinDestroy(bb_int_t id){HWND win=window(id);BOOL ok=DestroyWindow(win);if(ok){s2ForgetHandle(id);if(win==searchWindow)searchWindow=nullptr;}return ok;}
-bb_int_t BBCALL s2WinText(bb_int_t id,bbBank *bank,bb_int_t length){int count=std::max(0,std::min(length,bank->size/2));return GetWindowTextW(window(id),static_cast<wchar_t*>(buffer(bank,size_t(count)*2)),count);}
+bb_int_t BBCALL s2WinText(bb_int_t id,bbBank *bank,bb_int_t length){if(!bank || bank->size<0) RTEX("Windows service buffer is too small");int count=std::max(0,std::min(length,bank->size/2));return GetWindowTextW(window(id),static_cast<wchar_t*>(buffer(bank,size_t(count)*2)),count);}
 bb_int_t BBCALL s2WinSetText(bb_int_t id,bbBank *bank){auto text=bankText(bank);return SetWindowTextW(window(id),text.c_str());}
 bb_int_t BBCALL s2WinMessage(bb_int_t id,bb_int_t message,bb_int_t w,bb_int_t l){return bb_int_t(SendMessageW(window(id),UINT(message),WPARAM(intptr_t(w)),LPARAM(l)));}
 bb_int_t BBCALL s2WinFocus(bb_int_t id){return s2Handle(SetFocus(window(id)));}

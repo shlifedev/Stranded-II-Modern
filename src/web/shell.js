@@ -490,7 +490,7 @@ canvas.addEventListener('mousedown', event => {
 window.addEventListener('mouseup', event => {
   if (returningToGame) {
     event.preventDefault(); event.stopImmediatePropagation();
-    if (event.target !== canvas) returningToGame = false;
+    if (event.target !== canvas || event.button !== 0) returningToGame = false;
   }
 }, true);
 canvas.addEventListener('click', event => {

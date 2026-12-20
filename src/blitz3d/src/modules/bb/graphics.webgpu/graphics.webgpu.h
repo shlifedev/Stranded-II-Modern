@@ -223,6 +223,7 @@ public:
 
 	BBCanvas *createCanvas( int width,int height,int flags );
 	BBCanvas *loadCanvas( const std::string &file,int flags );
+	void freeFont( BBFont *font ) override;
 
 	BBMovie *openMovie( const std::string &file,int flags );
 };

@@ -589,10 +589,13 @@ void WebGPUCanvas::cls(){
 }
 
 void WebGPUCanvas::plot( int x,int y ){
+	x+=origin_x;y+=origin_y;
 	quad( x,y,1,1,true,false,0,color );
 }
 
 void WebGPUCanvas::line( int x,int y,int x2,int y2 ){
+	x+=origin_x;y+=origin_y;
+	x2+=origin_x;y2+=origin_y;
 	const BBWebGPUVertex verts[2]={
 		{ (float)x,(float)y,0.f,0.f },
 		{ (float)x2,(float)y2,0.f,0.f }
@@ -603,10 +606,12 @@ void WebGPUCanvas::line( int x,int y,int x2,int y2 ){
 }
 
 void WebGPUCanvas::rect( int x,int y,int w,int h,bool solid ){
+	x+=origin_x;y+=origin_y;
 	quad( x,y,w,h,solid,false,0,color );
 }
 
 void WebGPUCanvas::oval( int x,int y,int w,int h,bool solid ){
+	x+=origin_x;y+=origin_y;
 	int rx=w/2,ry=h/2;
 	int segs=abs( rx )+abs( ry );
 	if( segs<3 ) segs=3;
@@ -700,8 +705,8 @@ void WebGPUCanvas::text( int x,int y,const std::string &t ){
 	verts.clear();
 	verts.reserve( t.size()*6 );
 
-	float fy=(float)y+font->baseline*font->density;
-	float fx=(float)x;
+	float fy=(float)(y+origin_y)+font->baseline*font->density;
+	float fx=(float)(x+origin_x);
 
 	float awidth=(float)font->atlas->width,aheight=(float)font->atlas->height;
 
@@ -880,6 +885,7 @@ bool WebGPUCanvas::blitSelf( int x,int y,int src_x,int src_y,int src_w,int src_h
 
 void WebGPUCanvas::blit( int x,int y,BBCanvas *s,int src_x,int src_y,int src_w,int src_h,bool solid ){
 	if( !s || width<=0 || height<=0 || s->getWidth()<=0 || s->getHeight()<=0 || src_w<=0 || src_h<=0 ) return;
+	x+=origin_x;y+=origin_y;
 
 	WebGPUCanvas *src=(WebGPUCanvas*)s;
 	if( src==this && blitSelf( x,y,src_x,src_y,src_w,src_h,solid ) ) return;
@@ -1127,6 +1133,7 @@ bool WebGPUCanvas::lock(){
 }
 
 void WebGPUCanvas::setPixel( int x,int y,unsigned argb ){
+	x+=origin_x;y+=origin_y;
 	lock();
 	setPixelFast( x,y,argb );
 	unlock();
@@ -1152,6 +1159,7 @@ void WebGPUCanvas::copyPixelFast( int x,int y,BBCanvas *src,int src_x,int src_y 
 }
 
 unsigned WebGPUCanvas::getPixel( int x,int y ){
+	x+=origin_x;y+=origin_y;
 	lock();
 	unsigned rgb=getPixelFast( x,y );
 	unlock();

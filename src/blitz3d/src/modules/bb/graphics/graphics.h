@@ -65,7 +65,7 @@ public:
 
 	virtual BBFont *loadFont( const std::string &font,int height,int flags );
 	BBFont *verifyFont( BBFont *font );
-	void freeFont( BBFont *font );
+	virtual void freeFont( BBFont *font );
 };
 
 class BBContextDriver{

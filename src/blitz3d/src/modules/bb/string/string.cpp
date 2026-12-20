@@ -64,8 +64,9 @@ BBStr * BBCALL bbLower( BBStr *s ){
 
 BBStr * BBCALL bbTrim( BBStr *s ){
 	int n=0,p=s->size();
-	while( n<s->size() && !isgraph( (unsigned char)(*s)[n] ) ) ++n;
-	while( p>n && !isgraph( (unsigned char)(*s)[p-1] ) ) --p;
+	auto trimmable=[]( unsigned char c ){ return c<0x80 && !isgraph( c ); };
+	while( n<s->size() && trimmable( (unsigned char)(*s)[n] ) ) ++n;
+	while( p>n && trimmable( (unsigned char)(*s)[p-1] ) ) --p;
 	*s=s->substr( n,p-n );return s;
 }
 

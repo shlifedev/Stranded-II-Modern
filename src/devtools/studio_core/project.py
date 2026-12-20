@@ -263,7 +263,7 @@ class Project:
         if not target:
             raise FileNotFoundError(link)
         folder, slash, _ = link[len(MOD):].rpartition('/')
-        resolved = (MOD + folder + '/' if slash else link) + target
+        resolved = (MOD + folder + '/' if slash else MOD) + target
         if not exists(resolved):
             raise FileNotFoundError(resolved)
         return resolved
