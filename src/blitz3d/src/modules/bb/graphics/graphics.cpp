@@ -1,5 +1,8 @@
 #include <fstream>
 
+#ifdef BB_LEGACY32
+#include <bb/blitz/legacy32.h>
+#endif
 #include "../stdutil/stdutil.h"
 #include "graphics.h"
 #include <bb/runtime/runtime.h>
@@ -23,6 +26,9 @@ public:
 	BBImage( const std::vector<BBCanvas*> &f ):frames(f){
 	}
 	~BBImage(){
+#ifdef BB_LEGACY32
+		s2ForgetPointer( this );
+#endif
 		for( int k=0;k<frames.size();++k ){
 			gx_graphics->freeCanvas( frames[k] );
 		}
@@ -108,7 +114,12 @@ BBCanvas *BBGraphics::verifyCanvas( BBCanvas *c ){
 }
 
 void BBGraphics::freeCanvas( BBCanvas *c ){
-	if( canvas_set.erase( c ) ) delete c;
+	if( canvas_set.erase( c ) ){
+#ifdef BB_LEGACY32
+		s2ForgetPointer( c );
+#endif
+		delete c;
+	}
 }
 
 static inline void debugDriver( int n ){
@@ -658,6 +669,7 @@ bb_int_t BBCALL bbLoadBuffer( BBCanvas *c,BBStr *str ){
 	int ox,oy;
 	c->getOrigin( &ox,&oy );c->setOrigin( 0,0 );
 	c->blit( 0,0,p,0,0,p->getWidth(),p->getHeight(),true );
+	c->setOrigin( ox,oy );
 	gx_graphics->freeCanvas( p );
 	return 1;
 }
@@ -790,6 +802,7 @@ BBImage * BBCALL bbLoadAnimImage( BBStr *s,bb_int_t w,bb_int_t h,bb_int_t first,
 
 	std::string t=*s;delete s;
 
+	if( w<1 || h<1 ) RTEX( "Illegal frame size" );
 	if( cnt<1 ) RTEX( "Illegal frame count" );
 	if( first<0 ) RTEX( "Illegal first frame" );
 
@@ -851,6 +864,7 @@ BBImage * BBCALL bbCopyImage( BBImage *i ){
 }
 
 BBImage * BBCALL bbCreateImage( bb_int_t w,bb_int_t h,bb_int_t n ){
+	if( n<1 ) RTEX( "Illegal frame count" );
 	std::vector<BBCanvas*> frames;
 	for( int k=0;k<n;++k ){
 		BBCanvas *c=gx_graphics->createCanvas( w,h,0 );

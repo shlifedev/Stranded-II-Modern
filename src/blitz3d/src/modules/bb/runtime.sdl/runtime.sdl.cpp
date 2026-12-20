@@ -30,7 +30,7 @@ public:
 	int numJoysticks()const{ return 0; }
 
 	int toAscii( int code )const{
-		return code&0xff;
+		return (code>=0 && code<=0xff) ? code : 0;
 	}
 
     bool usesRelativeMouse()const override{
@@ -82,6 +82,10 @@ public:
 #ifdef BB_MACOS
 extern bool s2MacSearchFocused();
 #elif defined(BB_WINDOWS)
+SDL_Window *s2WindowsMainWindow(){
+    auto graphics=bbContextDriver?dynamic_cast<WebGPUGraphics*>(bbContextDriver->getGraphics()):nullptr;
+    return graphics?graphics->wnd:nullptr;
+}
 bool s2WindowsMouseCapture(bool enabled){
     auto graphics=bbContextDriver?dynamic_cast<WebGPUGraphics*>(bbContextDriver->getGraphics()):nullptr;
     if(!graphics) return false;
@@ -284,10 +288,30 @@ bool SDLRuntime::idle(){
 #elif defined(BB_WINDOWS)
             if(s2WindowsSearchFocused()) continue;
 #endif
-			char *c=event.text.text;
-			while( *c ){
-				BBEvent ev=BBEvent( BBEVENT_CHAR,*(c++) );
-				bbOnEvent.run( &ev );
+			const unsigned char *p=reinterpret_cast<const unsigned char*>( event.text.text );
+			while( *p ){
+				int cp=0;
+				if( p[0]<0x80 ){
+					cp=p[0];p+=1;
+				}else if( (p[0]&0xe0)==0xc0 && (p[1]&0xc0)==0x80 ){
+					cp=((p[0]&0x1f)<<6)|(p[1]&0x3f);
+					if( cp<0x80 ) cp=0;
+					p+=2;
+				}else if( (p[0]&0xf0)==0xe0 && (p[1]&0xc0)==0x80 && (p[2]&0xc0)==0x80 ){
+					cp=((p[0]&0x0f)<<12)|((p[1]&0x3f)<<6)|(p[2]&0x3f);
+					if( cp<0x800 || (cp>=0xd800 && cp<=0xdfff) ) cp=0;
+					p+=3;
+				}else if( (p[0]&0xf8)==0xf0 && (p[1]&0xc0)==0x80 && (p[2]&0xc0)==0x80 && (p[3]&0xc0)==0x80 ){
+					cp=((p[0]&0x07)<<18)|((p[1]&0x3f)<<12)|((p[2]&0x3f)<<6)|(p[3]&0x3f);
+					if( cp<0x10000 || cp>0x10ffff ) cp=0;
+					p+=4;
+				}else{
+					p+=1;
+				}
+				if( cp ){
+					BBEvent ev=BBEvent( BBEVENT_CHAR,cp );
+					bbOnEvent.run( &ev );
+				}
 			}
 		}
 	}

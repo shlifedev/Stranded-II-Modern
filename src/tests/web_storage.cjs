@@ -373,6 +373,15 @@ module.exports = async function testStorage(FS, shellPath, savedLanguage = '') {
   panel.open = false;
   await panel.emit('toggle');
   assert.equal(await request('focus', 'menu'), 1);
+  // Right-click on an unlocked canvas must not leave returningToGame stuck true.
+  context.document.pointerLockElement = null;
+  let receivedAfterRightClick = 0;
+  context.window.addEventListener('mouseup', () => { ++receivedAfterRightClick; }, false);
+  await canvas.emit('mousedown', {button: 2, target: canvas});
+  await context.window.emit('mouseup', {button: 2, target: canvas});
+  assert.equal(vm.runInContext('returningToGame', context), false);
+  await context.window.emit('mouseup', {button: 0, target: canvas});
+  assert.equal(receivedAfterRightClick, 1, 'subsequent mouseup must not be swallowed after right-click');
   exitGame(); await boot;
   assert.equal(element('cover').hidden, false);
   assert.equal(element('status').textContent, 'Game closed. Refresh this page to start again.');

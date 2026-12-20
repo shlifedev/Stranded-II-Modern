@@ -1,6 +1,29 @@
 ;############################################ Engine Load Map
 
 
+;### LOAD MAP ATTACHMENT SAFETY
+Function load_map_attachment_safe(path$)
+	Local n=Len(path$)
+	If n=0 Then Return 0
+	Local head$=Left(path$,1)
+	If head$="/" Or head$="\" Then Return 0
+	If Instr(path$,":")>0 Then Return 0
+	Local i,ch,seg$=""
+	For i=1 To n
+		ch=Asc(Mid(path$,i,1))
+		If ch<32 Then Return 0
+		If ch=47 Or ch=92 Then
+			If seg$="" Or seg$="." Or seg$=".." Then Return 0
+			seg$=""
+		Else
+			seg$=seg$+Chr(ch)
+		EndIf
+	Next
+	If seg$="" Or seg$="." Or seg$=".." Then Return 0
+	Return 1
+End Function
+
+
 ;### LOAD MAP
 Function load_map(path$,pw$)
 	If Lower(Right(path$,4))=".sav" Then
@@ -74,6 +97,7 @@ Function load_map(path$,pw$)
 		If code(pw$,pwkey,0)<>readpw$ Then
 			;RuntimeError "|"+code(readpw$,pwkey,1)+"|"			
 			con_add("ERROR: Invalid Map Password!",Cbmpf_red)
+			CloseFile(stream)
 			tmp_loading=0
 			Return 0
 		EndIf
@@ -122,10 +146,12 @@ Function load_map(path$,pw$)
 	;Check
 	If map_hour<0 Or map_hour>24 Then
 		con_add("ERROR: Error in Map Vars (Hour)!",Cbmpf_red)
+		CloseFile(stream)
 		tmp_loading=0
 		Return 0
 	ElseIf map_minute<0 Or map_minute>60 Then
 		con_add("ERROR: Error in Map Vars (Minute)!",Cbmpf_red)
+		CloseFile(stream)
 		tmp_loading=0
 		Return 0
 	EndIf
@@ -447,22 +473,34 @@ Function load_map(path$,pw$)
 			While Not Eof(stream)
 				atfile$=strinv$(ReadLine(stream))
 				atsize=ReadInt(stream)
-				Tat.Tat=New Tat
-				Tat\path$=atfile$
-				If FileType(set_rootdir$+"mods\"+set_moddir$+"\"+atfile$)=1 Then
+				If atsize<0 Then Exit
+				If Not load_map_attachment_safe(atfile$) Then
+					con_add("WARNING: Ignored unsafe map attachment path: "+atfile$,Cbmpf_red)
 					For i=1 To atsize
 						ReadByte(stream)
 					Next
 				Else
-					atstream=WriteFile(set_rootdir$+"mods\"+set_moddir$+"\"+atfile$)
-					If atstream<>0 Then
+					Tat.Tat=New Tat
+					Tat\path$=atfile$
+					If FileType(set_rootdir$+"mods\"+set_moddir$+"\"+atfile$)=1 Then
 						For i=1 To atsize
-							byte=ReadByte(stream)
-							byte=255-byte
-							WriteByte(atstream,byte)
+							ReadByte(stream)
 						Next
-						CloseFile(atstream)
-						atstream=0
+					Else
+						atstream=WriteFile(set_rootdir$+"mods\"+set_moddir$+"\"+atfile$)
+						If atstream<>0 Then
+							For i=1 To atsize
+								byte=ReadByte(stream)
+								byte=255-byte
+								WriteByte(atstream,byte)
+							Next
+							CloseFile(atstream)
+							atstream=0
+						Else
+							For i=1 To atsize
+								ReadByte(stream)
+							Next
+						EndIf
 					EndIf
 				EndIf
 			Wend

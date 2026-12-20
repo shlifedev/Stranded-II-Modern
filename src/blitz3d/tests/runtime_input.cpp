@@ -195,6 +195,35 @@ int main(){
     for(char c: "help") if(c) expect("console text",bbGetKey(true),c);
     expect("text consumed once",bbGetKey(true),0);
 
+    // Non-ASCII UTF-8 text must decode to Unicode codepoints without sign extension.
+    event={};event.type=SDL_TEXTINPUT;
+    std::strcpy(event.text.text,"\xC3\x84pfel"); // "Äpfel"
+    expect("queue German text",SDL_PushEvent(&event),1);
+    bbRuntimeIdle();
+    BBStr *german=bbTextInput(new BBStr(""));
+    expect("TextInput keeps German UTF-8",*german=="\xC3\x84pfel"?1:0,1);
+    delete german;
+
+    event={};event.type=SDL_TEXTINPUT;
+    std::strcpy(event.text.text,"\xED\x95\x9C\xEA\xB8\x80"); // "한글"
+    expect("queue Korean text",SDL_PushEvent(&event),1);
+    bbRuntimeIdle();
+    BBStr *korean=bbTextInput(new BBStr(""));
+    expect("TextInput keeps Korean UTF-8",*korean=="\xED\x95\x9C\xEA\xB8\x80"?1:0,1);
+    delete korean;
+
+    event={};event.type=SDL_TEXTINPUT;
+    std::strcpy(event.text.text,"\xC3\xA4\xED\x95\x9C"); // "ä한"
+    expect("queue mixed UTF-8",SDL_PushEvent(&event),1);
+    expect("raw codepoint U+00E4",bbGetKey(false),0xE4);
+    expect("raw codepoint U+D55C",bbGetKey(false),0xD55C);
+    expect("queue empty after codepoints",bbGetKey(false),0);
+
+    event={};event.type=SDL_TEXTINPUT;
+    std::strcpy(event.text.text,"\xEA\xB1\x81"); // U+AC41 (low byte 0x41 == 'A')
+    expect("queue U+AC41",SDL_PushEvent(&event),1);
+    expect("non-ASCII codepoint does not alias ASCII",bbGetKey(true),0);
+
     bbMoveMouse(100,200);
     motion(107,196);
     expect("same-poll horizontal motion",bbMouseXSpeed(),7);

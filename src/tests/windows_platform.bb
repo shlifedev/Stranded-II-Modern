@@ -54,5 +54,20 @@ If modern_counter_frequency(probe_data)=0 Then RuntimeError "Counter frequency"
 If PeekInt(probe_data,0)=0 And PeekInt(probe_data,4)=0 Then RuntimeError "Counter frequency bank"
 If modern_counter(probe_data)=0 Then RuntimeError "Counter bank"
 modern_interrupt_time(probe_data)
+; UTF-8 / non-ASCII text must survive Trim() without stripping bytes >= 0x80.
+If Trim("  안녕하세요  ")<>"안녕하세요" Then RuntimeError "UTF-8 Trim Korean"
+If Trim("  Äpfel  ")<>"Äpfel" Then RuntimeError "UTF-8 Trim German"
+If Trim("  日本語  ")<>"日本語" Then RuntimeError "UTF-8 Trim Japanese"
+If Trim(Chr(9)+"  wood "+Chr(10))<>"wood" Then RuntimeError "ASCII Trim"
+; Zero-length bank copy and boundary writes must stay valid.
+probe_src=CreateBank(4)
+probe_dst=CreateBank(4)
+PokeInt probe_src,0,$11223344
+CopyBank probe_src,0,probe_dst,0,0
+If PeekInt(probe_src,0)<>$11223344 Then RuntimeError "Bank boundary PokeInt"
+CopyBank probe_src,0,probe_dst,0,4
+If PeekInt(probe_dst,0)<>$11223344 Then RuntimeError "Bank CopyBank"
+FreeBank probe_src
+FreeBank probe_dst
 FreeBank probe_data
 End

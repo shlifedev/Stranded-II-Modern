@@ -82,3 +82,18 @@ test('updated and discarded legacy drafts survive restart without rewriting the 
   assert.equal(second('get','studio.old'),'restored');
   assert.deepEqual(fs.readdirSync(path.join(profile,'authoring-drafts')).filter(name=>name.endsWith('.tmp')),[]);
 });
+
+test('desktop shell static server resolves realpath of symlinked base directory',t=>{
+  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'studio-symlink-'));
+  t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
+  const realRoot=path.join(temp,'real'),linkRoot=path.join(temp,'link');
+  fs.mkdirSync(path.join(realRoot,'dist'),{recursive:true});
+  fs.writeFileSync(path.join(realRoot,'dist/index.html'),'ok');
+  fs.symlinkSync(realRoot,linkRoot,process.platform==='win32'?'junction':'dir');
+  const source=fs.readFileSync(path.join(__dirname,'../electron/main.cjs'),'utf8');
+  const match=source.match(/const file = path\.resolve\(base[\s\S]*?(?=res\.writeHead\(200)/);
+  assert.ok(match,'server path guard must be present in main.cjs');
+  const base=path.join(linkRoot,'dist'),name='/index.html';
+  const check=new Function('fs','path','base','name',`${match[0]} return real;`);
+  assert.equal(check(fs,path,base,name),fs.realpathSync(path.join(realRoot,'dist/index.html')));
+});

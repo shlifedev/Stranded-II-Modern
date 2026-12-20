@@ -672,6 +672,18 @@ class Projects(TestCase):
         self.project.apply([{'op':'entities.move','map':'island','selection':selection,'delta':{'x':256}}])
         self.assertEqual(EditableMap(self.project.map_bytes('island')).entity('unit',100)[2]['y'],200)
 
+    def test_resolve_asset_handles_root_mod_inf_link(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = root / 'base'
+            mod = base / 'mods/Stranded II'
+            (mod / 'sys').mkdir(parents=True)
+            (mod / 'shared_mesh.b3d').write_bytes(b'BB3D')
+            (mod / 'hero.inf').write_text('shared_mesh.b3d\n', encoding='utf8')
+            project = Project.create(root / 'project', base, 'RootLink')
+            self.assertEqual(project.resolve_asset('mods/Stranded II/hero.b3d'),
+                             'mods/Stranded II/shared_mesh.b3d')
+
 
 class BuildBoundaries(TestCase):
     def test_preload_escapes_at_in_repository_path(self):

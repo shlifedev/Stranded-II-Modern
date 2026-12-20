@@ -122,7 +122,7 @@ BBStr * BBCALL bbTextInput( BBStr *s ){
 		if( !c ) break;
 		if( c==8 ) utf8PopBack( t );
 		else if( c==127 ) t.clear();
-		else if( c>=32 ) utf8Append( t,c );
+		else if( c>=32 && c<=0x10ffff ) utf8Append( t,c );
 	}
 	return d_new BBStr( t );
 }
